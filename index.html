@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Melody Interceptor — 3D Musical Space Shooter</title>
+<style>
+:root{
+  --bg:#090811;
+  --panel:rgba(16,14,26,.86);
+  --panel2:rgba(28,20,42,.86);
+  --ink:#f7f2ff;
+  --muted:#a39ab6;
+  --line:rgba(180,162,255,.18);
+  --gold:#ffe073;
+  --amber:#ff9a43;
+  --cyan:#6ef2ff;
+  --pink:#ff4fb3;
+  --danger:#ff6f61;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 18%,#18132b 0,#0c0a16 42%,#06050b 100%);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#game{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%}
+.topbar{
+  position:fixed;left:16px;right:16px;top:14px;z-index:10;
+  display:flex;justify-content:space-between;gap:12px;pointer-events:none
+}
+.brand,.hud{
+  pointer-events:auto;background:var(--panel);border:1px solid var(--line);
+  backdrop-filter:blur(12px);border-radius:14px;box-shadow:0 12px 35px rgba(0,0,0,.22)
+}
+.brand{padding:10px 14px;min-width:245px}
+.brand .k{font:10px/1 monospace;letter-spacing:.18em;color:var(--gold)}
+.brand h1{margin:5px 0 0;font:600 26px/1.05 Georgia,serif;letter-spacing:-.03em}
+.brand p{margin:5px 0 0;font-size:12px;color:var(--muted)}
+.hud{padding:9px 12px;display:flex;gap:16px;align-items:center}
+.hud div{display:grid;gap:2px}
+.hud b{font:9px monospace;color:var(--muted);letter-spacing:.12em}
+.hud span{font:600 15px monospace}
+.leftpanel{
+  position:fixed;z-index:10;left:16px;bottom:16px;width:min(330px,calc(100vw - 32px));
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;
+  backdrop-filter:blur(12px);box-shadow:0 12px 35px rgba(0,0,0,.22)
+}
+.panel-k{font:10px monospace;letter-spacing:.16em;color:var(--gold)}
+.controls{display:grid;gap:11px;margin-top:10px}
+.control label{display:flex;justify-content:space-between;font:10px monospace;color:#cfc8d2}
+.control output{color:var(--amber)}
+.control input[type=range]{width:100%;accent-color:var(--gold)}
+.control select,.btn{
+  width:100%;min-height:38px;background:#17161d;color:var(--ink);
+  border:1px solid #3e3a47;border-radius:8px;padding:0 10px
+}
+.btn{cursor:pointer;font:600 10px monospace;letter-spacing:.06em}
+.btn:hover{border-color:var(--gold);color:var(--gold)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:11px;font:10px/1.35 monospace;color:var(--muted)}
+.key{border:1px solid #55505e;border-radius:5px;padding:3px 6px;color:var(--ink);background:#15141a}
+.melody{
+  position:fixed;z-index:10;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;
+  backdrop-filter:blur(12px);box-shadow:0 12px 35px rgba(0,0,0,.22)
+}
+.melody-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.melody-title{font:600 20px Georgia,serif}
+.note-seq{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;min-height:30px}
+.note-chip{
+  width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  border:1px solid rgba(255,255,255,.2);font:700 10px monospace;color:#18151a
+}
+.note-empty{color:var(--muted);font:11px monospace}
+.progress{height:4px;background:#26232d;border-radius:99px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--amber))}
+.center-card{
+  position:fixed;z-index:20;inset:0;display:grid;place-items:center;background:rgba(9,8,12,.48);
+  backdrop-filter:blur(4px)
+}
+.card{
+  width:min(520px,calc(100vw - 32px));background:rgba(28,26,34,.96);
+  border:1px solid rgba(201,168,106,.28);border-radius:22px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.4)
+}
+.card .eyebrow{font:10px monospace;letter-spacing:.18em;color:var(--gold)}
+.card h2{font:600 42px/1 Georgia,serif;margin:8px 0 10px;letter-spacing:-.04em}
+.card p{color:#c8c1cc;line-height:1.55;margin:0}
+.card ul{color:#b5aeb9;line-height:1.65}
+.enter{
+  margin-top:12px;min-height:46px;border:0;border-radius:999px;padding:0 20px;
+  background:var(--gold);color:#17131a;font-weight:800;cursor:pointer
+}
+.xr-entry{background:#75e5ee;color:#111828}
+.xr-entry:disabled{opacity:.48;cursor:default}
+.xr-hint{display:inline-block;vertical-align:middle;color:var(--muted);font:11px/1.4 system-ui;margin:8px 0 0}
+.btn.xr-entry{margin-top:10px;width:auto;padding:0 14px}
+.flash{
+  position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;
+  background:radial-gradient(circle at 50% 50%,rgba(255,170,80,.18),transparent 50%)
+}
+.crosshair{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;
+  width:24px;height:24px;pointer-events:none;opacity:.55
+}
+.crosshair:before,.crosshair:after{content:"";position:absolute;background:rgba(240,232,220,.6)}
+.crosshair:before{left:11px;top:0;width:2px;height:24px}
+.crosshair:after{top:11px;left:0;width:24px;height:2px}
+@media(max-width:780px){
+  .hud{gap:9px}.hud div:nth-child(3),.hud div:nth-child(4){display:none}
+  .leftpanel{width:290px}.melody{width:320px}
+}
+@media(max-width:620px){
+  .topbar{flex-direction:column}.hud{align-self:flex-start}
+  .leftpanel{left:10px;bottom:10px;width:235px;padding:10px}
+  .melody{right:10px;bottom:10px;width:220px;padding:10px}
+  .legend{grid-template-columns:1fr}.brand{min-width:0}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="k">SONIC FLIGHT EXPERIMENT / SYS_01</div>
+    <h1>Melody Interceptor</h1>
+    <p>Intercept notes. Build a melody at speed.</p>
+  </div>
+  <div class="hud">
+    <div><b>SCORE</b><span id="score">0000</span></div>
+    <div><b>COMBO</b><span id="combo">x1.00</span></div>
+    <div><b>HITS</b><span id="hits">0</span></div>
+    <div><b>MISSED</b><span id="missed">0</span></div>
+    <div><b>LEVEL</b><span id="level">1</span></div>
+  </div>
+</div>
+
+<div class="leftpanel">
+  <div class="panel-k">FLIGHT / COMPOSITION CONTROLS</div><div style="font:10px/1.45 monospace;color:#8f8898;margin-top:6px">LARGE = 100 PTS · MEDIUM = 200 PTS · SMALL = 350 PTS<br>CLEAN STREAKS RAISE THE COMBO MULTIPLIER</div>
+  <div class="controls">
+    <div class="control">
+      <label>TEMPO / DIFFICULTY <output id="tempoOut">90 BPM</output></label>
+      <input id="tempo" type="range" min="50" max="180" value="90">
+    </div>
+    <div class="control">
+      <label>NOTE FIELD</label>
+      <select id="scale">
+        <option value="pentatonic">PENTATONIC</option>
+        <option value="minor">MINOR</option>
+        <option value="major">MAJOR</option>
+        <option value="dorian">DORIAN</option>
+        <option value="chromatic">CHROMATIC</option>
+      </select>
+    </div>
+  </div>
+  <div class="btns">
+    <button class="btn" id="replay">REPLAY MELODY</button>
+    <button class="btn" id="clearMelody">CLEAR MELODY</button>
+  </div>
+  <button class="btn xr-entry" id="resume-vr" type="button" disabled>Enter VR</button>
+  <span class="xr-hint" id="flight-xr-status" role="status"></span>
+  <div class="legend">
+    <span><span class="key">W A S D</span> MOVE PLANE</span>
+    <span><span class="key">SPACE</span> SHOOT</span>
+    <span><span class="key">SHIFT</span> BOOST</span>
+    <span><span class="key">R</span> REPLAY</span>
+  </div>
+</div>
+
+<div class="melody">
+  <div class="melody-head">
+    <div>
+      <div class="panel-k">LIVE MELODY BUFFER</div>
+      <div class="melody-title">Your hits become a phrase.</div>
+    </div>
+    <div id="phraseLen" style="font:11px monospace;color:var(--gold)">0 / 16</div>
+  </div>
+  <div class="note-seq" id="noteSeq"><span class="note-empty">Shoot notes to begin composing.</span></div>
+  <div class="progress"><i id="phraseProgress"></i></div>
+</div>
+
+<div class="crosshair"></div>
+<div class="flash" id="flash"></div>
+
+<div class="center-card" id="intro">
+  <div class="card">
+    <div class="eyebrow">THRESHOLD / MUSICAL SPACE SHOOTER</div>
+    <h2>Fly through sound.</h2>
+    <p>Notes approach through a three-dimensional corridor. Every successful hit plays that note immediately. Your sequence of hits becomes the melody.</p>
+    <ul>
+      <li>Move with <b>W A S D</b>.</li>
+      <li>Fire with <b>Space</b>.</li>
+      <li>Raise the tempo to increase note density, speed pressure and difficulty.</li>
+      <li>Small targets are worth more. Keep a clean streak to grow your combo multiplier.</li>
+    </ul>
+    <button class="enter" id="enter">ENTER FLIGHT</button>
+    <button class="enter xr-entry" id="enter-vr" type="button" disabled>Enter VR</button>
+    <div><span class="xr-hint" id="intro-xr-status" role="status">Checking for a VR headset…</span></div>
+  </div>
+</div>
+
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js';
+const tempo=document.getElementById('tempo');
+const tempoOut=document.getElementById('tempoOut');
+const flash=document.getElementById('flash');
+const intro=document.getElementById('intro');
+const host=document.getElementById('game');
+const scene=new T.Scene();
+scene.background=new T.Color(0x090811);
+scene.fog=new T.FogExp2(0x0e0b19,.022);
+
+const cam=new T.PerspectiveCamera(52,innerWidth/innerHeight,.1,180);
+cam.position.set(0,3.2,10);
+
+const renderer=new T.WebGLRenderer({antialias:true,alpha:false});
+renderer.xr.enabled=true;
+renderer.xr.setReferenceSpaceType('local');
+renderer.xr.setFramebufferScaleFactor(.9);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.shadowMap.enabled=true;
+host.appendChild(renderer.domElement);
+
+scene.add(new T.HemisphereLight(0xddeeff,0x362f45,.75));
+const keyLight=new T.DirectionalLight(0xffd7ad,1.25);
+keyLight.position.set(-6,8,8);scene.add(keyLight);
+const rim=new T.PointLight(0x7fe5ff,.75,35);rim.position.set(6,3,0);scene.add(rim);
+
+const MAT={
+  dark:new T.MeshStandardMaterial({color:0x151821,roughness:.42,metalness:.62}),
+  dark2:new T.MeshStandardMaterial({color:0x252a35,roughness:.35,metalness:.58}),
+  brass:new T.MeshStandardMaterial({color:0xc9a86a,roughness:.3,metalness:.7}),
+  jet:new T.MeshStandardMaterial({color:0xd8dce3,roughness:.22,metalness:.78}),
+  cockpit:new T.MeshStandardMaterial({color:0x5bbbd0,emissive:0x2c8ca3,emissiveIntensity:.38,roughness:.08,metalness:.18}),
+  bullet:new T.MeshBasicMaterial({color:0xffc06f})
+};
+
+// ---------- 3D SPACE ENVIRONMENT ----------
+const world=new T.Group();
+scene.add(world);
+
+// distant grid floor
+const floor=new T.GridHelper(100,100,0x32f0ff,0x221536);
+floor.position.y=-5.7;
+floor.position.z=-34;
+world.add(floor);
+
+// perspective corridor rings
+const corridorRings=[];
+for(let i=0;i<11;i++){
+  const z=-i*10-7;
+  const ring=new T.Mesh(
+    new T.TorusGeometry(8.6,.045,8,6),
+    new T.MeshBasicMaterial({
+      color:i%3===0?0xff4fb3:(i%3===1?0x32f0ff:0xffe073),
+      transparent:true,
+      opacity:i%3===0?.30:.14
+    })
+  );
+  ring.position.set(0,0,z);
+  ring.rotation.z=Math.PI/6;
+  ring.userData.spin=.025*(i%2?1:-1);
+  world.add(ring);
+  corridorRings.push(ring);
+}
+
+// sparse geometric navigation markers
+for(let i=0;i<26;i++){
+  const a=i/26*Math.PI*2;
+  const r=10.5+(i%4)*1.7;
+  const z=-8-(i%13)*7.5;
+  const geo=[
+    new T.TetrahedronGeometry(.35),
+    new T.OctahedronGeometry(.32),
+    new T.IcosahedronGeometry(.30)
+  ][i%3];
+  const marker=new T.Mesh(
+    geo,
+    new T.MeshBasicMaterial({
+      color:i%5===0?0xff4fb3:(i%2?0x32f0ff:0x8d77ff),
+      wireframe:true,
+      transparent:true,
+      opacity:i%5===0?.42:.20
+    })
+  );
+  marker.position.set(Math.cos(a)*r,Math.sin(a)*r*.55,z);
+  marker.userData.spin=.10+Math.random()*.18;
+  world.add(marker);
+}
+
+// star field
+const starCount=1200;
+const starPos=new Float32Array(starCount*3);
+for(let i=0;i<starCount;i++){
+  starPos[i*3]=(Math.random()*2-1)*36;
+  starPos[i*3+1]=(Math.random()*2-1)*20;
+  starPos[i*3+2]=-Math.random()*125;
+}
+const starGeo=new T.BufferGeometry();
+starGeo.setAttribute('position',new T.BufferAttribute(starPos,3));
+const stars=new T.Points(
+  starGeo,
+  new T.PointsMaterial({
+    color:0xffffff,
+    size:.07,
+    transparent:true,
+    opacity:.95,
+    sizeAttenuation:true
+  })
+);
+scene.add(stars); stars.renderOrder=1;
+
+const nearStarCount=320;
+const nearStarPos=new Float32Array(nearStarCount*3);
+for(let i=0;i<nearStarCount;i++){
+  nearStarPos[i*3]=(Math.random()*2-1)*24;
+  nearStarPos[i*3+1]=(Math.random()*2-1)*13;
+  nearStarPos[i*3+2]=-6-Math.random()*90;
+}
+const nearStarGeo=new T.BufferGeometry();
+nearStarGeo.setAttribute('position',new T.BufferAttribute(nearStarPos,3));
+const nearStars=new T.Points(
+  nearStarGeo,
+  new T.PointsMaterial({
+    color:0xffffff,
+    size:.12,
+    transparent:true,
+    opacity:.95,
+    sizeAttenuation:true
+  })
+);
+scene.add(nearStars); nearStars.renderOrder=2;
+
+// moon
+const moonMat=new T.MeshStandardMaterial({
+  color:0xf5f0ff,
+  roughness:.92,
+  metalness:0,
+  emissive:0x7a78c9,
+  emissiveIntensity:.26
+});
+const moon=new T.Mesh(new T.SphereGeometry(4.2,48,32),moonMat);
+moon.position.set(-15,8,-58);
+scene.add(moon);
+
+const moonGlow=new T.Mesh(
+  new T.SphereGeometry(4.7,32,24),
+  new T.MeshBasicMaterial({
+    color:0x9b8bff,
+    transparent:true,
+    opacity:.10,
+    side:T.BackSide
+  })
+);
+moonGlow.position.copy(moon.position);
+scene.add(moonGlow);
+
+// layered nebula / solar gas sprites
+function gasSprite(color,opacity,scale,x,y,z){
+  const c=document.createElement('canvas');c.width=256;c.height=256;
+  const ctx=c.getContext('2d');
+  const g=ctx.createRadialGradient(128,128,4,128,128,128);
+  g.addColorStop(0,'rgba('+color[0]+','+color[1]+','+color[2]+','+opacity+')');
+  g.addColorStop(.35,'rgba('+color[0]+','+color[1]+','+color[2]+','+(opacity*.65)+')');
+  g.addColorStop(1,'rgba('+color[0]+','+color[1]+','+color[2]+',0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,256,256);
+  const tex=new T.CanvasTexture(c);
+  const sp=new T.Sprite(new T.SpriteMaterial({
+    map:tex,transparent:true,depthWrite:false,blending:T.AdditiveBlending
+  }));
+  sp.scale.set(scale,scale*.72,1);
+  sp.position.set(x,y,z);
+  scene.add(sp);
+  return sp;
+}
+
+const nebulae=[
+  gasSprite([149,84,255],.32,34,14,6,-82),
+  gasSprite([255,73,176],.24,28,-17,-4,-74),
+  gasSprite([50,240,255],.22,32,8,-7,-105),
+  gasSprite([255,188,70],.16,22,-6,9,-92),
+  gasSprite([106,255,235],.15,22,20,-1,-68)
+];
+
+// horizontal motion streaks
+const speedStrips=[];
+for(let i=0;i<42;i++){
+  const len=.8+Math.random()*2.8;
+  const geo=new T.BufferGeometry().setFromPoints([
+    new T.Vector3(-len/2,0,0),
+    new T.Vector3(len/2,0,0)
+  ]);
+  const line=new T.Line(
+    geo,
+    new T.LineBasicMaterial({
+      color:i%6===0?0xff4fb3:(i%2?0x32f0ff:0xffe073),
+      transparent:true,
+      opacity:i%6===0?.46:.20
+    })
+  );
+  line.position.set(
+    (Math.random()*2-1)*11,
+    (Math.random()*2-1)*7.5,
+    -8-Math.random()*105
+  );
+  line.userData.speed=17+Math.random()*18;
+  scene.add(line);
+  speedStrips.push(line);
+}
+
+function makePlane(){
+  const g=new T.Group();
+
+  // sleek central fuselage
+  const fuselage=new T.Mesh(new T.CylinderGeometry(.34,.48,2.55,10),MAT.jet);
+  fuselage.rotation.x=Math.PI/2;
+  fuselage.position.z=.05;
+  g.add(fuselage);
+
+  const nose=new T.Mesh(new T.ConeGeometry(.34,.92,10),MAT.jet);
+  nose.rotation.x=-Math.PI/2;
+  nose.position.z=-1.68;
+  g.add(nose);
+
+  // mirrored wings
+  const wingL=new T.Mesh(new T.BoxGeometry(1.9,.08,.62),MAT.dark2);
+  wingL.position.set(-1.08,-.01,.18);
+  wingL.rotation.z=.34;
+  wingL.rotation.y=.08;
+  g.add(wingL);
+
+  const wingR=new T.Mesh(new T.BoxGeometry(1.9,.08,.62),MAT.dark2);
+  wingR.position.set(1.08,-.01,.18);
+  wingR.rotation.z=-.34;
+  wingR.rotation.y=-.08;
+  g.add(wingR);
+
+  const wingTipMat=new T.MeshBasicMaterial({color:0x32f0ff});
+  const tipL=new T.Mesh(new T.SphereGeometry(.08,10,10),wingTipMat);
+  tipL.position.set(-2.03,.02,.53); g.add(tipL);
+  const tipR=tipL.clone(); tipR.position.x=2.03; g.add(tipR);
+
+  // rear stabilizers
+  const tailWing=new T.Mesh(new T.BoxGeometry(1.55,.07,.5),MAT.brass);
+  tailWing.position.z=1.15;
+  g.add(tailWing);
+
+  const finL=new T.Mesh(new T.BoxGeometry(.06,.82,.46),MAT.dark2);
+  finL.position.set(-.27,.39,1.05);finL.rotation.z=-.12;g.add(finL);
+  const finR=finL.clone();finR.position.x=.27;finR.rotation.z=.12;g.add(finR);
+
+  // cockpit
+  const cockpit=new T.Mesh(new T.SphereGeometry(.28,16,10),MAT.cockpit);
+  cockpit.scale.set(.72,.55,1.25);
+  cockpit.position.set(0,.28,-.53);
+  g.add(cockpit);
+
+  // twin engine housings
+  [-.38,.38].forEach(x=>{
+    const eng=new T.Mesh(new T.CylinderGeometry(.18,.22,.72,10),MAT.dark);
+    eng.rotation.x=Math.PI/2;eng.position.set(x,-.05,.92);g.add(eng);
+    const flame=new T.Mesh(
+      new T.ConeGeometry(.15,.95,12),
+      new T.MeshBasicMaterial({color:0xff3d2e,transparent:true,opacity:.95})
+    );
+    flame.rotation.x=Math.PI/2;
+    flame.position.set(x,-.05,1.72);
+    flame.userData.flame=true; flame.userData.baseScale=1;
+    g.add(flame);
+  });
+
+  const burnerLight=new T.PointLight(0xff2a1c,3.6,11,2); burnerLight.userData.afterburnerLight=true;
+  burnerLight.position.set(0,-.04,1.65);
+  g.add(burnerLight);
+
+  const neonGlow=new T.PointLight(0x32f0ff,.9,6,2);
+  neonGlow.position.set(0,-.18,.1);
+  g.add(neonGlow);
+
+  // farther from camera = smaller + safer in frame
+  g.position.set(0,-.35,1.35);
+  g.rotation.x=-.05;
+  g.scale.setScalar(.88);
+  scene.add(g);
+  return g;
+}
+const player=makePlane();
+
+const NOTES={
+  major:[['C4',261.63],['D4',293.66],['E4',329.63],['F4',349.23],['G4',392],['A4',440],['B4',493.88],['C5',523.25]],
+  minor:[['C4',261.63],['D4',293.66],['Eb4',311.13],['F4',349.23],['G4',392],['Ab4',415.30],['Bb4',466.16],['C5',523.25]],
+  pentatonic:[['C4',261.63],['D4',293.66],['E4',329.63],['G4',392],['A4',440],['C5',523.25]],
+  dorian:[['D4',293.66],['E4',329.63],['F4',349.23],['G4',392],['A4',440],['B4',493.88],['C5',523.25],['D5',587.33]],
+  chromatic:[['C4',261.63],['C#4',277.18],['D4',293.66],['Eb4',311.13],['E4',329.63],['F4',349.23],['F#4',369.99],['G4',392],['Ab4',415.30],['A4',440],['Bb4',466.16],['B4',493.88]]
+};
+const COLORS=[0x9fd7dc,0xffb56b,0xd95a9b,0xb8d886,0xe0c27a,0xa79cdf,0x83d2b6,0xe49c92];
+
+const noteObjects=[],bullets=[],particles=[];
+const bulletGeometry=new T.SphereGeometry(.09,8,8);
+const burstGeometry=new T.TetrahedronGeometry(.07);
+const melody=[];
+let score=0,hits=0,missed=0,streak=0,combo=1,level=1,started=false,lastShot=0,lastSpawn=0;
+const keys={};
+
+function noteLabelSprite(label,color){
+  const c=document.createElement('canvas');c.width=256;c.height=256;
+  const x=c.getContext('2d');
+  x.clearRect(0,0,256,256);
+  x.fillStyle='#'+color.toString(16).padStart(6,'0');
+  x.shadowColor=x.fillStyle;x.shadowBlur=26;
+  x.font='800 50px monospace';
+  x.textAlign='center';x.textBaseline='middle';
+  x.fillText(label,128,130);
+  const tex=new T.CanvasTexture(c);
+  const s=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  s.scale.set(2.05,2.05,1);
+  return s;
+}
+
+function spawnNote(){
+  const pool=NOTES[document.getElementById('scale').value];
+  const idx=Math.floor(Math.random()*pool.length);
+  const [name,hz]=pool[idx];
+  const col=COLORS[idx%COLORS.length];
+
+  // target size determines point value
+  const roll=Math.random();
+  const radius=roll<.28 ? .48 : roll<.68 ? .72 : 1.02;
+  const basePoints=radius<.55 ? 350 : radius<.85 ? 200 : 100;
+
+  const group=new T.Group();
+  const glowMat=new T.MeshBasicMaterial({color:col,transparent:true,opacity:.98});
+  const ring=new T.Mesh(new T.TorusGeometry(radius,.065,12,48),glowMat);
+  group.add(ring);
+
+  const halo=new T.Mesh(
+    new T.RingGeometry(radius*.72,radius*1.32,64),
+    new T.MeshBasicMaterial({color:col,transparent:true,opacity:.16,side:T.DoubleSide})
+  );
+  halo.position.z=.02;group.add(halo);
+
+  const sprite=noteLabelSprite(name,col);
+  sprite.scale.setScalar(radius<.55?1.3:radius<.85?1.6:1.95);
+  group.add(sprite);
+
+  group.position.set((Math.random()*2-1)*3.75,(Math.random()*2-1)*1.95,-72-Math.random()*22);
+  group.userData={
+    name,hz,color:col,
+    speed:8+(+tempo.value-50)*.055,
+    hit:false,radius,basePoints
+  };
+  scene.add(group);noteObjects.push(group);
+}
+
+function shoot(){
+  if(!started)return;
+  const now=performance.now();
+  if(now-lastShot<145)return;
+  lastShot=now;
+  initAudio();
+  const b=new T.Mesh(bulletGeometry,MAT.bullet);
+  b.position.copy(player.position);b.position.z-=1.4;
+  b.userData.speed=34;
+  scene.add(b);bullets.push(b);
+}
+
+let ac=null;
+function initAudio(){
+  if(ac){if(ac.state!=='running')ac.resume();return}
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  ac=new AC();
+}
+function playNote(hz,dur=.38,vol=.18){
+  initAudio();if(!ac)return;
+  const t=ac.currentTime;
+  const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();
+  o.type='triangle';o.frequency.setValueAtTime(hz,t);
+  f.type='lowpass';f.frequency.value=2200;
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+.015);
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(f);f.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.03);
+}
+async function replayMelody(){
+  if(!melody.length)return;
+  initAudio();
+  const phrase=melody.slice();
+  const beat=60/(+tempo.value);
+  for(const note of phrase){
+    playNote(note.hz,Math.min(.45,beat*.7),.15);
+    await new Promise(r=>setTimeout(r,beat*650));
+  }
+}
+
+function burst(pos,color){
+  for(let i=0;i<10;i++){
+    const p=new T.Mesh(burstGeometry,new T.MeshBasicMaterial({color}));
+    p.position.copy(pos);
+    p.userData.v=new T.Vector3((Math.random()-.5)*4,(Math.random()-.5)*4,(Math.random()-.5)*4);
+    p.userData.life=.65;scene.add(p);particles.push(p);
+  }
+}
+
+function removeNote(obj){
+  scene.remove(obj);
+  for(const piece of obj.children){
+    if(!piece.isSprite)piece.geometry.dispose();
+    piece.material.map?.dispose();piece.material.dispose();
+  }
+}
+
+function registerHit(obj){
+  if(obj.userData.hit)return;
+  obj.userData.hit=true;
+  hits++;
+  streak++;
+  // clean streak increases multiplier every 4 hits
+  combo=Math.min(5,1+Math.floor(streak/4)*.25);
+  const gained=Math.round(obj.userData.basePoints*combo);
+  score+=gained;
+
+  melody.push({name:obj.userData.name,hz:obj.userData.hz,color:obj.userData.color});
+  if(melody.length>16)melody.shift();
+
+  playNote(obj.userData.hz,.42,.2);
+  burst(obj.position,obj.userData.color);
+
+  // floating score
+  const sc=noteLabelSprite('+'+gained,obj.userData.color);
+  sc.position.copy(obj.position);sc.scale.set(.9,.9,1);sc.userData.scoreFloat=true;sc.userData.life=.8;
+  scene.add(sc);particles.push(sc);
+
+  if(flash){flash.style.opacity=.72;setTimeout(()=>flash.style.opacity=0,55);}
+  updateHUD();renderMelody();
+
+  removeNote(obj);
+  const i=noteObjects.indexOf(obj);if(i>=0)noteObjects.splice(i,1);
+}
+
+function updateHUD(){
+  document.getElementById('score').textContent=String(score).padStart(4,'0');
+  document.getElementById('combo').textContent='x'+combo.toFixed(2);
+  document.getElementById('hits').textContent=hits;
+  document.getElementById('missed').textContent=missed;
+  level=1+Math.floor(hits/10);document.getElementById('level').textContent=level;
+}
+function renderMelody(){
+  const el=document.getElementById('noteSeq');el.innerHTML='';
+  if(!melody.length){el.innerHTML='<span class="note-empty">Shoot notes to begin composing.</span>'}
+  melody.forEach(n=>{
+    const s=document.createElement('span');s.className='note-chip';
+    s.style.background='#'+n.color.toString(16).padStart(6,'0');s.textContent=n.name;el.appendChild(s);
+  });
+  document.getElementById('phraseLen').textContent=melody.length+' / 16';
+  document.getElementById('phraseProgress').style.width=(melody.length/16*100)+'%';
+}
+
+tempo.addEventListener('input',()=>{
+  tempoOut.textContent=tempo.value+' BPM';
+});
+document.getElementById('replay').addEventListener('click',replayMelody);
+document.getElementById('clearMelody').addEventListener('click',()=>{melody.length=0;renderMelody()});
+function startFlight(){
+  if(started)return;
+  started=true;intro.style.display='none';initAudio();
+  for(let i=0;i<5;i++)setTimeout(spawnNote,i*300);
+}
+document.getElementById('enter').addEventListener('click',startFlight);
+addEventListener('blur',()=>{for(const code of Object.keys(keys))keys[code]=false});
+
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(renderer.xr.isPresenting)return;
+  if(e.code==='Space'&&(started||e.target===document.body)){e.preventDefault();shoot()}
+  if(e.code==='KeyR'&&!e.repeat)replayMelody();
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+
+function resize(){
+  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+  if(!renderer.xr.isPresenting)renderer.setSize(innerWidth,innerHeight);
+}
+addEventListener('resize',resize);
+
+function createCockpit(){
+  const cabin=new T.Group();
+  const metal=new T.MeshStandardMaterial({color:0x252b3e,metalness:.48,roughness:.46});
+  const trim=new T.MeshStandardMaterial({color:0xc9a86a,metalness:.45,roughness:.48});
+  const matte=new T.MeshStandardMaterial({color:0x141825,roughness:.77});
+  const cyan=new T.MeshBasicMaterial({color:0x6ef2ff});
+  const amber=new T.MeshBasicMaterial({color:0xffb366});
+  function mesh(parent,geo,material,x,y,z){
+    const object=new T.Mesh(geo,material);
+    object.position.set(x,y,z);parent.add(object);
+    return object;
+  }
+  function box(w,h,d,x,y,z,material=metal){
+    return mesh(cabin,new T.BoxGeometry(w,h,d),material,x,y,z);
+  }
+  function beam(a,b,width,material){
+    const from=new T.Vector3(...a),to=new T.Vector3(...b);
+    const middle=from.clone().lerp(to,.5);
+    const object=box(width,from.distanceTo(to),width,middle.x,middle.y,middle.z,material);
+    object.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),to.sub(from).normalize());
+  }
+
+  // A low instrument deck and slender framing preserve the forward sightline.
+  box(1.62,.13,.41,0,-.46,-.82);
+  box(1.55,.025,.045,0,-.39,-.63,trim);
+  box(1.42,.024,.027,0,-.38,-1.01,cyan);
+  box(1.66,.08,1.34,0,-.86,-.18,matte);
+  box(.62,.56,.16,0,-.28,.39,matte);
+  for(const side of [-1,1]){
+    box(.25,.24,1.15,side*.70,-.56,-.21);
+    box(.026,.015,.87,side*.63,-.43,-.21,amber);
+    beam([side*.79,-.44,-1.04],[side*.67,.48,-1.17],.044,metal);
+    beam([side*.67,.48,-1.17],[side*.80,.55,.25],.042,metal);
+    beam([side*.79,-.44,-1.04],[side*.81,-.45,.34],.05,trim);
+  }
+  beam([-.67,.48,-1.17],[.67,.48,-1.17],.04,metal);
+
+  const pivot=new T.Group();
+  pivot.position.set(.27,-.52,-.48);cabin.add(pivot);
+  mesh(cabin,new T.CylinderGeometry(.084,.104,.06,16),metal,.27,-.53,-.48);
+  mesh(pivot,new T.CylinderGeometry(.021,.033,.15,12),metal,0,.073,0);
+  const knob=mesh(pivot,new T.SphereGeometry(.054,16,10),trim,0,.173,0);
+  mesh(pivot,new T.SphereGeometry(.019,10,8),cyan,0,.216,0);
+  const handDots=new Map();
+  const dotGeometry=new T.SphereGeometry(.024,10,6);
+  const stickPosition=new T.Vector3(), handPosition=new T.Vector3(), grabOrigin=new T.Vector3();
+  let grabbed=null;
+  const gripStates=new Map();
+
+  const panel=document.createElement('canvas');
+  panel.width=1024;panel.height=360;
+  const ink=panel.getContext('2d');
+  const texture=new T.CanvasTexture(panel);texture.colorSpace=T.SRGBColorSpace;
+  const display=mesh(cabin,new T.PlaneGeometry(.66,.232),new T.MeshBasicMaterial({map:texture}),-.17,-.273,-.95);
+  display.rotation.x=-.20;
+  const eyeOffset=new T.Vector3(0,.32,.72);
+  const reticle=new T.Group();
+  const reticleMaterial=new T.MeshBasicMaterial({color:0xdbf8ff,opacity:.65,transparent:true,depthWrite:false});
+  mesh(reticle,new T.RingGeometry(.068,.080,28),reticleMaterial,0,0,0);
+  for(const sign of [-1,1]){
+    mesh(reticle,new T.BoxGeometry(.10,.014,.01),reticleMaterial,sign*.173,0,0);
+    mesh(reticle,new T.BoxGeometry(.014,.10,.01),reticleMaterial,0,sign*.173,0);
+  }
+  reticle.position.copy(eyeOffset).multiplyScalar(-1);
+  reticle.position.z=-12;
+  cabin.add(reticle);
+
+  let lastDisplay='';
+  function paint(status,available,boosting){
+    const notes=melody.slice(-11).map(n=>n.name).join('  ');
+    const state=[status,available,boosting,score,combo,tempo.value,notes].join('|');
+    if(state===lastDisplay)return;
+    lastDisplay=state;
+    ink.fillStyle='#0a1323';ink.fillRect(0,0,panel.width,panel.height);
+    ink.fillStyle='#287787';ink.fillRect(0,0,panel.width,8);
+    ink.font='600 32px monospace';ink.fillStyle='#9ceffc';
+    ink.fillText('SCORE '+String(score).padStart(4,'0')+'     ×'+combo.toFixed(2)+'     '+tempo.value+' BPM',36,61);
+    ink.fillStyle='#f2d59f';ink.font='600 29px monospace';
+    ink.fillText(notes||'Hit notes to build your melody',36,112,952);
+    ink.fillStyle='#8da1b8';ink.fillRect(36,136,952,2);
+    ink.fillStyle='#e0e9f8';ink.font='29px system-ui';
+    ink.fillText('Thumbstick to steer  ·  Side grip near flight stick to grab',36,180,952);
+    ink.fillText('Trigger to fire  ·  Stick click to boost  ·  A / X to replay',36,222,952);
+    ink.fillText('Quest menu button to exit VR',36,264);
+    ink.fillStyle=available?'#7ff1ea':'#ffb36c';ink.font='600 30px system-ui';
+    ink.fillText(status+(boosting?'   ·   BOOST':''),36,322,952);
+    texture.needsUpdate=true;
+  }
+  function resetInput(){
+    grabbed=null;gripStates.clear();
+    for(const marker of handDots.values())marker.visible=false;
+  }
+  function sample(frame,space,origin){
+    const input={x:0,y:0,fire:false,boost:false,replay:false};
+    const sources=new Set();
+    const active=frame?.session.visibilityState==='visible';
+    let near=false, heldSteering=null;
+    for(const marker of handDots.values())marker.visible=false;
+    knob.getWorldPosition(stickPosition);cabin.worldToLocal(stickPosition);
+    for(const source of active?frame.session.inputSources:[]){
+      const pad=source.gamepad;
+      if(pad?.mapping!=='xr-standard')continue;
+      sources.add(source);
+      const {axes,buttons}=pad;
+      const [x,y]=radialStick(axes[2]??0,-(axes[3]??0));
+      if(x*x+y*y>input.x*input.x+input.y*input.y){input.x=x;input.y=y}
+      input.fire ||= !!buttons[0]?.pressed;
+      input.boost ||= !!buttons[3]?.pressed;
+      input.replay ||= !!buttons[4]?.pressed;
+
+      const held=!!buttons[1]?.pressed;
+      const pressed=held&&!gripStates.get(source);
+      gripStates.set(source,held);
+      const pose=source.gripSpace&&frame.getPose(source.gripSpace,space);
+      if(!pose||(!held&&grabbed===source)){
+        if(grabbed===source)grabbed=null;
+      }
+      if(!pose)continue;
+      handPosition.copy(pose.transform.position).sub(origin);
+      const distance=handPosition.distanceTo(stickPosition);
+      near ||= distance<.17;
+      if(!grabbed&&pressed&&distance<.17){
+        grabbed=source;grabOrigin.copy(handPosition);
+      }
+      if(grabbed===source){
+        heldSteering=radialStick((handPosition.x-grabOrigin.x)/.105,
+          -(handPosition.z-grabOrigin.z)/.105,.12);
+      }
+      let marker=handDots.get(source);
+      if(!marker){
+        marker=mesh(cabin,dotGeometry,cyan,0,0,0);handDots.set(source,marker);
+      }
+      marker.visible=distance<.35;
+      marker.position.copy(handPosition);
+    }
+    for(const [source,marker] of handDots){
+      if(!sources.has(source)){cabin.remove(marker);handDots.delete(source);gripStates.delete(source)}
+    }
+    for(const source of gripStates.keys())if(!sources.has(source))gripStates.delete(source);
+    if(grabbed&&!sources.has(grabbed))grabbed=null;
+    if(heldSteering){
+      // The held stick owns steering even when both controller thumbsticks are moved.
+      [input.x,input.y]=heldSteering;
+    }
+    knob.material=grabbed?cyan:near?amber:trim;
+    pivot.rotation.x=-input.y*.4;
+    pivot.rotation.z=-input.x*.4;
+    paint(grabbed?'Flight stick engaged':near?'Press side grip to grab the flight stick':
+      sources.size?'Flight ready':'Turn on your Quest controllers',!!sources.size,input.boost);
+    return input;
+  }
+  return {cabin,eyeOffset,paint,resetInput,sample};
+}
+
+function radialStick(x,y,deadZone=.18){
+  const magnitude=Math.hypot(x,y);
+  if(magnitude<=deadZone)return [0,0];
+  const strength=(Math.min(magnitude,1)-deadZone)/(1-deadZone);
+  return [x/magnitude*strength,y/magnitude*strength];
+}
+
+const rig=new T.Group();
+const vrCamera=new T.PerspectiveCamera(65,1,.035,180);
+rig.add(vrCamera);scene.add(rig);
+const flight=createCockpit();
+flight.cabin.visible=false;scene.add(flight.cabin);
+const seatOrigin=new T.Vector3();
+let xrSession=null,seatCalibrated=false,replayPressed=false,frameTime;
+const vrButtons=['enter-vr','resume-vr'].map(id=>document.getElementById(id));
+const vrStatus=['intro-xr-status','flight-xr-status'].map(id=>document.getElementById(id));
+function showVRStatus(message){for(const line of vrStatus)line.textContent=message}
+function setVRAvailable(available){for(const button of vrButtons)button.disabled=!available}
+
+async function checkVR(){
+  const supported=await navigator.xr?.isSessionSupported('immersive-vr').catch(()=>false);
+  setVRAvailable(!!supported);
+  showVRStatus(supported?'Quest controllers · seated cockpit flight':
+    'Open the HTTPS page in Quest Browser for VR.');
+}
+async function enterFlightVR(){
+  if(xrSession)return;
+  setVRAvailable(false);
+  showVRStatus('Opening the cockpit…');
+  let session;
+  try{
+    session=await navigator.xr.requestSession('immersive-vr');
+    xrSession=session;
+    session.addEventListener('end',()=>{
+      if(xrSession!==session)return;
+      xrSession=null;flight.cabin.visible=false;player.visible=true;
+      flight.resetInput();frameTime=undefined;
+      setVRAvailable(true);showVRStatus('Quest controllers · seated cockpit flight');
+      // Three restores the desktop render target in its session end handler.
+      queueMicrotask(resize);
+    },{once:true});
+    await renderer.xr.setSession(session);
+    if(xrSession!==session)return;
+    renderer.xr.getReferenceSpace().addEventListener('reset',()=>{seatCalibrated=false;flight.resetInput()});
+    seatCalibrated=false;replayPressed=false;frameTime=undefined;
+    initAudio();startFlight();
+  }catch(error){
+    if(session)await session.end().catch(()=>{});
+    xrSession=null;setVRAvailable(true);
+    showVRStatus((session?'Could not set up VR graphics. ':'Could not enter VR. ')+error.message);
+  }
+}
+for(const button of vrButtons)button.addEventListener('click',()=>{
+  initAudio();enterFlightVR();
+});
+navigator.xr?.addEventListener('devicechange',()=>{
+  if(!xrSession&&!renderer.xr.isPresenting)checkVR();
+});
+checkVR();
+
+function animate(time,frame){
+  const inVR=renderer.xr.isPresenting;
+  const space=inVR&&renderer.xr.getReferenceSpace();
+  const pose=frame&&space&&frame.getViewerPose(space);
+  if(inVR&&(!pose||frame.session.visibilityState!=='visible')){frameTime=undefined;flight.resetInput();return}
+  const dt=frameTime===undefined?0:Math.min(.035,(time-frameTime)/1000);
+  frameTime=time;
+  const t=performance.now()/1000;
+  let dx=0,dy=0,input;
+  if(inVR){
+    if(!seatCalibrated){
+      seatOrigin.copy(pose.transform.position);
+      seatCalibrated=true;
+    }
+    input=flight.sample(frame,space,seatOrigin);
+    dx=input.x;dy=input.y;
+  }else{
+    if(keys.KeyA)dx-=1;if(keys.KeyD)dx+=1;if(keys.KeyW)dy+=1;if(keys.KeyS)dy-=1;
+  }
+  const boosting=inVR?input.boost:keys.ShiftLeft||keys.ShiftRight;
+  const boost=boosting?(inVR?1.35:1.75):1;
+  const activeCamera=inVR?vrCamera:cam;
+  player.visible=!inVR;flight.cabin.visible=inVR;
+
+  player.position.x=T.MathUtils.clamp(player.position.x+dx*(inVR?4.9:7.2)*boost*dt,-5.25,5.25);
+  player.position.y=T.MathUtils.clamp(player.position.y+dy*(inVR?3.8:5.8)*boost*dt,-2.7,2.85);
+  player.rotation.z+=( (-dx*.28)-player.rotation.z)*.13;
+  player.rotation.x+=( (-dy*.12-.06)-player.rotation.x)*.13;
+  player.children.forEach(ch=>{
+    if(ch.userData&&ch.userData.flame){
+      const boosting=boost>1;
+      const pulse=1+Math.sin(t*24)*.12+(boosting?.65:0);
+      ch.scale.set(boosting?1.12:.9, pulse*(boosting?1.28:1), boosting?1.12:.9);
+      ch.material.opacity=boosting ? .98 : (.76+Math.sin(t*19)*.16);
+      ch.material.color.setHex(boosting ? 0xff6a22 : 0xff3d2e);
+    }
+    if(ch.userData&&ch.userData.afterburnerLight){
+      const boosting=boost>1;
+      ch.intensity=boosting?7.0:3.6;
+      ch.distance=boosting?16:11;
+      ch.color.setHex(boosting?0xff4b18:0xff2a1c);
+    }
+  });
+
+  if(inVR){
+    flight.cabin.position.copy(player.position).add(flight.eyeOffset);
+    rig.position.copy(flight.cabin.position).sub(seatOrigin);
+    if(input.fire)shoot();
+    if(input.replay&&!replayPressed)replayMelody();
+    replayPressed=input.replay;
+  }else{
+    cam.position.x+=(player.position.x*.09-cam.position.x)*.04;
+    cam.position.y+=(3.2+player.position.y*.05-cam.position.y)*.04;
+    cam.lookAt(player.position.x*.12,player.position.y*.08,-16);
+  }
+
+  // spawn: tempo directly controls density
+  if(started){
+    const bpm=+tempo.value;
+    const interval=Math.max(250,60000/bpm*.82); // higher bpm => more notes
+    if(performance.now()-lastSpawn>interval){
+      lastSpawn=performance.now();spawnNote();
+      if(bpm>145 && Math.random()<.28) setTimeout(spawnNote,120);
+    }
+  }
+
+  // notes advance
+  for(let i=noteObjects.length-1;i>=0;i--){
+    const n=noteObjects[i];
+    n.position.z+=n.userData.speed*dt;
+    n.rotation.set(0,0,0);
+    if(!inVR)n.quaternion.copy(cam.quaternion);
+    if(n.position.z>8){
+      missed++;streak=0;combo=1;updateHUD();
+      removeNote(n);noteObjects.splice(i,1);
+    }
+  }
+
+  // bullets
+  for(let i=bullets.length-1;i>=0;i--){
+    const b=bullets[i];b.position.z-=b.userData.speed*dt;
+    let dead=false;
+    for(let j=noteObjects.length-1;j>=0;j--){
+      const n=noteObjects[j];
+      if(b.position.distanceTo(n.position)<Math.max(.78,n.userData.radius*1.28)){
+        registerHit(n);dead=true;break;
+      }
+    }
+    if(dead||b.position.z<-105){
+      scene.remove(b);bullets.splice(i,1);
+    }
+  }
+
+  // particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.userData.life-=dt;
+    if(p.userData.scoreFloat){
+      p.position.y+=dt*1.5;
+      p.material.opacity=Math.max(0,p.userData.life/.8);
+    }else{
+      p.position.addScaledVector(p.userData.v,dt);
+      p.scale.multiplyScalar(.97);
+    }
+    if(p.userData.life<=0){
+      scene.remove(p);p.material.map?.dispose();p.material.dispose();particles.splice(i,1);
+    }
+  }
+
+  // environment motion
+  world.children.forEach((o,idx)=>{
+    if(o.userData.spin){
+      o.rotation.x=t*o.userData.spin;
+      o.rotation.y=t*o.userData.spin*.65;
+    }
+  });
+  corridorRings.forEach((r,i)=>{
+    r.rotation.z += r.userData.spin*dt;
+    r.material.opacity = (i%3===0?0.34:0.16) + Math.sin(t*1.2+i)*0.03;
+  });
+  moonGlow.material.opacity = 0.09 + Math.sin(t*.7)*0.02;
+
+  const travel=boosting?(inVR?34:48):22;
+  const pos=stars.geometry.attributes.position.array;
+  for(let i=0;i<starCount;i++){
+    pos[i*3+2]+=travel*dt;
+    if(pos[i*3+2]>8){
+      pos[i*3]=(Math.random()*2-1)*34;
+      pos[i*3+1]=(Math.random()*2-1)*18;
+      pos[i*3+2]=-118;
+    }
+  }
+  stars.geometry.attributes.position.needsUpdate=true;
+
+  const npos=nearStars.geometry.attributes.position.array;
+  for(let i=0;i<nearStarCount;i++){
+    npos[i*3+2]+=travel*1.18*dt;
+    if(npos[i*3+2]>6){
+      npos[i*3]=(Math.random()*2-1)*24;
+      npos[i*3+1]=(Math.random()*2-1)*13;
+      npos[i*3+2]=-95;
+    }
+  }
+  nearStars.geometry.attributes.position.needsUpdate=true;
+
+  nebulae.forEach((n,i)=>{
+    n.position.x+=Math.sin(t*.08+i)*dt*.03;
+    n.position.y+=Math.cos(t*.06+i*.7)*dt*.02;
+  });
+
+  speedStrips.forEach(line=>{
+    line.position.z+=line.userData.speed*dt*(boosting?(inVR?1.45:2.25):1);
+    if(line.position.z>8){
+      line.position.z=-100-Math.random()*20;
+      line.position.x=(Math.random()*2-1)*10;
+      line.position.y=(Math.random()*2-1)*7;
+    }
+  });
+
+  renderer.render(scene,activeCamera);
+}
+updateHUD();renderMelody();renderer.setAnimationLoop(animate);
+</script>
+</body>
+</html>
